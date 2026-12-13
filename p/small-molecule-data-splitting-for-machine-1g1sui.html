@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Chia dữ liệu phân tử nhỏ cho học máy trong thiết kế thuốc</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1f23;--mut:#5b616b;--acc:#0b6b5c;--card:#fff;--line:#e2e4e8}
+@media (prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#e8e9ec;--mut:#a0a6b0;--acc:#4fd1b8;--card:#1d2024;--line:#33373d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 -apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.6rem;line-height:1.3;margin:.3em 0}
+h2{font-size:1.3rem;margin-top:2em;border-bottom:2px solid var(--acc);padding-bottom:.2em}
+h3{font-size:1.1rem}
+.meta{color:var(--mut);font-size:.95rem}
+.box{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:8px;padding:12px 18px;margin:1em 0}
+.note{font-size:.9rem;color:var(--mut);font-style:italic}
+nav{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 18px;margin:1em 0}
+nav a{color:var(--acc)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem;margin:1em 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 16px;margin:.7em 0}
+summary{cursor:pointer;font-weight:600}
+svg{max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Chia dữ liệu phân tử nhỏ cho học máy trong thiết kế thuốc</h1>
+<p class="meta"><b>Tên gốc:</b> Small-Molecule Data Splitting for Machine Learning in Drug Design<br>
+<b>Tác giả:</b> Cao-Minh Truong, Van-Thinh To, Gia-Bao Truong, Alexey Orlov, Pedro J. Ballester, Olivier Taboureau, Viet-Khoa Tran-Nguyen<br>
+<b>Nguồn:</b> bản thảo (preprint) ChemRxiv, 30/09/2026, chưa qua bình duyệt, CC-BY 4.0 — doi:10.26434/chemrxiv.15009691/v1<br>
+<b>Loại bài:</b> bài quan điểm (perspective), không có dữ liệu thực nghiệm mới.</p>
+<p class="note">Trang này là bản diễn giải của AI dựa trên nội dung bài báo, để dễ đọc hơn; không thay thế bản gốc.</p>
+
+<nav><b>Mục lục</b><br>
+<a href="#s1">1. Tóm tắt 30 giây</a> · <a href="#s2">2. Bài toán</a> · <a href="#s3">3. Các cách chia dữ liệu</a> · <a href="#s4">4. Kết quả chính (bảng so sánh)</a> · <a href="#s5">5. Hạn chế &amp; ý nghĩa</a> · <a href="#s6">6. Thuật ngữ</a> · <a href="#s7">7. Chi tiết theo bài báo</a></nav>
+
+<h2 id="s1">1. Tóm tắt 30 giây</h2>
+<div class="box">
+<p><b>Kết luận chính:</b> không có cách chia dữ liệu nào là "tốt nhất"; cách chia phải khớp với tình huống bạn định dùng mô hình.</p>
+<ul>
+<li>Chia ngẫu nhiên thì đơn giản nhưng hay cho điểm quá lạc quan vì tập kiểm tra giống tập huấn luyện.</li>
+<li>Chia theo thời gian, theo nguồn dữ liệu, theo khung phân tử (scaffold) hay theo độ tương đồng đều có ưu và nhược riêng.</li>
+<li>Giống nhau giữa tập huấn luyện và kiểm tra không phải lúc nào cũng xấu: nếu mục tiêu là tối ưu hợp chất họ hàng thì giống nhau lại hợp lý.</li>
+<li>Nên đo mô hình ở nhiều mức "khác biệt" thay vì chỉ một lần chia (ví dụ phương pháp SPECTRA).</li>
+</ul></div>
+
+<h2 id="s2">2. Bài toán &amp; động lực</h2>
+<p>Khi dạy máy tính dự đoán tính chất phân tử (ví dụ hoạt tính thuốc), ta chia dữ liệu thành phần để <b>huấn luyện</b>, phần để <b>chọn mô hình</b> và phần để <b>kiểm tra</b>. Cách phân bổ hợp chất vào các phần quyết định điểm kiểm tra phản ánh điều gì: khả năng "tổng quát hoá" thật, hay chỉ là việc nhận ra những chất quen thuộc.</p>
+<p><i>Ví dụ ẩn dụ (của AI):</i> giống như ra đề thi. Nếu đề thi gần như trùng bài tập về nhà thì điểm cao chưa chứng tỏ học sinh giải được bài lạ.</p>
+<p>Bài báo điểm lại các nhóm cách chia chính, ưu nhược điểm, khi nào nên dùng, và đưa ra các lưu ý để thiết kế phép chia phù hợp mục đích dự đoán.</p>
+
+<h2 id="s3">3. Các cách chia dữ liệu (cách hiểu trực quan)</h2>
+<svg viewBox="0 0 700 150" role="img" aria-label="Sơ đồ năm nhóm cách chia dữ liệu">
+<style>.b{fill:#0b6b5c22;stroke:#0b6b5c;stroke-width:1.5}.t{font:13px sans-serif;fill:currentColor;text-anchor:middle}</style>
+<rect class="b" x="5" y="30" width="125" height="60" rx="8"/><text class="t" x="67" y="55">Ngẫu nhiên</text><text class="t" x="67" y="75">(random)</text>
+<rect class="b" x="140" y="30" width="125" height="60" rx="8"/><text class="t" x="202" y="55">Theo thời gian</text><text class="t" x="202" y="75">(temporal)</text>
+<rect class="b" x="275" y="30" width="125" height="60" rx="8"/><text class="t" x="337" y="55">Theo nguồn</text><text class="t" x="337" y="75">(metadata)</text>
+<rect class="b" x="410" y="30" width="125" height="60" rx="8"/><text class="t" x="472" y="55">Theo khung</text><text class="t" x="472" y="75">(scaffold)</text>
+<rect class="b" x="545" y="30" width="150" height="60" rx="8"/><text class="t" x="620" y="55">Theo biểu diễn</text><text class="t" x="620" y="75">phân tử (similarity)</text>
+<text class="t" x="350" y="125" style="font-size:12px">Từ ít kiểm soát độ giống nhau (trái) → kiểm soát trực tiếp (phải)</text>
+</svg>
+<ol>
+<li><b>Ngẫu nhiên:</b> bốc ngẫu nhiên một phần làm tập huấn luyện, phần còn lại để kiểm tra.</li>
+<li><b>Theo thời gian:</b> chất đo sớm để huấn luyện, chất đo muộn để kiểm tra — mô phỏng việc dự đoán tương lai.</li>
+<li><b>Theo siêu dữ liệu (nguồn):</b> tách theo dự án, thí nghiệm, phòng lab, bằng sáng chế hay bộ dữ liệu gốc.</li>
+<li><b>Theo scaffold/cấu trúc con:</b> các phân tử cùng "khung" (ví dụ khung Bemis-Murcko) được xếp chung một phần.</li>
+<li><b>Theo biểu diễn phân tử:</b> dùng độ giống nhau tính từ mô tả/fingerprint/embedding để chia (AVE, phân cụm Butina, BitBIRCH, UMAP…).</li>
+</ol>
+
+<h2 id="s4">4. Kết quả chính: so sánh các cách chia</h2>
+<p>Đây là bài tổng quan nên không có số liệu thực nghiệm mới; bảng dưới tóm tắt Bảng 1 của bài báo.</p>
+<div class="tw"><table>
+<tr><th>Cách chia</th><th>Nguyên tắc</th><th>Ưu điểm / khi dùng</th><th>Hạn chế</th></tr>
+<tr><td>Ngẫu nhiên</td><td>Không ràng buộc phân tử/thí nghiệm</td><td>Đơn giản, rẻ; kiểm tra nhanh, làm mốc so sánh, chỉnh siêu tham số</td><td>Tập huấn luyện/kiểm tra rất giống nhau; điểm bị thổi phồng</td></tr>
+<tr><td>Theo thời gian</td><td>Cũ huấn luyện, mới kiểm tra</td><td>Đánh giá bằng dữ liệu "tương lai"</td><td>Không phải kiểm chứng tiến cứu thật; biểu diễn không đầy đủ quy trình tìm thuốc; không kiểm soát độ giống; thứ tự thời gian có thể sai</td></tr>
+<tr><td>Theo siêu dữ liệu</td><td>Tách theo nguồn/thí nghiệm</td><td>Đánh giá qua bối cảnh khác nhau; phát hiện bất nhất dữ liệu</td><td>Chất lượng phụ thuộc nguồn; biến thiên giữa các thí nghiệm; không kiểm soát độ giống</td></tr>
+<tr><td>Scaffold / cấu trúc con</td><td>Khung hoá học định sẵn</td><td>Đánh giá trên khung mới; dễ diễn giải</td><td>Phụ thuộc cách định nghĩa khung; đại diện không đều; các khung khác nhau vẫn có thể rất giống nhau</td></tr>
+<tr><td>Theo biểu diễn phân tử</td><td>Độ giống định lượng</td><td>Kiểm soát độ giống trực tiếp; linh hoạt</td><td>Phụ thuộc biểu diễn, thước đo, thuật toán; có thể tốn tính toán</td></tr>
+</table></div>
+
+<h2 id="s5">5. Hạn chế &amp; ý nghĩa / ứng dụng</h2>
+<ul>
+<li><b>Giống nhau không đồng nghĩa với rò rỉ dữ liệu:</b> bài báo phân biệt "thiên lệch lấy mẫu" với "rò rỉ dữ liệu" theo nghĩa chặt.</li>
+<li><b>Tuỳ mục đích:</b> tối ưu hit/lead (chất họ hàng) có thể chấp nhận độ giống cao; sàng lọc ảo, chuyển khung (scaffold hopping) cần tách biệt cấu trúc hơn.</li>
+<li><b>Kiểm tra độ chồng lấp:</b> với cách chia không kiểm soát độ giống, nên đo mức giống giữa các phần như một phép "kiểm tra hợp lý".</li>
+<li><b>Có yếu tố ngẫu nhiên:</b> ví dụ gán cụm vào tập huấn luyện/kiểm tra có thể ngẫu nhiên; hướng tương lai là các cách gán tham lam hoặc tối ưu có ràng buộc.</li>
+<li><b>Không một phép chia nào đủ:</b> mỗi phép chia chỉ đại diện một kịch bản; nên đánh giá qua phổ độ tương đồng (SPECTRA) và đường cong suy giảm, dù tốn tính toán hơn.</li>
+</ul>
+<p class="note">Bài báo không tạo hay phân tích bộ dữ liệu nào ("No datasets were generated or analyzed").</p>
+
+<h2 id="s6">6. Bảng thuật ngữ</h2>
+<div class="tw"><table>
+<tr><th>Thuật ngữ</th><th>Nghĩa dễ hiểu</th></tr>
+<tr><td>Data splitting</td><td>Chia dữ liệu thành tập huấn luyện/chọn mô hình/kiểm tra</td></tr>
+<tr><td>Scaffold (Bemis-Murcko)</td><td>"Bộ khung" của phân tử: các vòng và mắt nối còn lại sau khi bỏ nhánh bên</td></tr>
+<tr><td>Fingerprint / descriptor / embedding</td><td>Cách biến phân tử thành dãy số để máy so sánh</td></tr>
+<tr><td>Butina, BitBIRCH, UMAP clustering</td><td>Các cách gom các phân tử giống nhau thành cụm</td></tr>
+<tr><td>AVE (Asymmetric Validation Embedding)</td><td>Phương pháp đo và giảm thiên lệch dữ liệu dựa trên khoảng cách giữa tập huấn luyện và kiểm tra</td></tr>
+<tr><td>Kennard-Stone, OptiSim</td><td>Cách chọn mẫu theo độ phủ không gian / cân bằng đa dạng và tính đại diện</td></tr>
+<tr><td>Activity cliff</td><td>Hai phân tử rất giống nhau nhưng hoạt tính khác hẳn</td></tr>
+<tr><td>Data leakage</td><td>Thông tin của tập kiểm tra "lọt" vào quá trình huấn luyện</td></tr>
+<tr><td>SPECTRA</td><td>Cách đánh giá mô hình qua nhiều mức độ khác biệt giữa huấn luyện và kiểm tra</td></tr>
+<tr><td>Scaffold hopping</td><td>Tìm chất mới có hoạt tính tương tự nhưng khung khác</td></tr>
+</table></div>
+
+<h2 id="s7">7. Chi tiết theo cấu trúc bài báo</h2>
+<details><summary>Giới thiệu</summary>
+<p>Chia dữ liệu quyết định mối quan hệ giữa dữ liệu huấn luyện và dữ liệu đánh giá, từ đó ảnh hưởng cách diễn giải hiệu năng và khả năng tổng quát hoá. Ngoài đánh giá mô hình cuối, các cách chia còn dùng để ước lượng hiệu năng theo kịch bản, chỉnh siêu tham số, chọn biểu diễn/đặc trưng và so sánh kiến trúc. Vì vậy phải chọn cách chia phù hợp mục đích sử dụng.</p></details>
+<details><summary>Chia ngẫu nhiên</summary>
+<p>Đơn giản, rẻ, dùng làm kiểm tra tín hiệu và mốc so sánh. Nhưng tập huấn luyện/kiểm tra có thể giống nhau nhiều (kể cả chuỗi đồng đẳng), có thể kèm thiên lệch phân tách lớp trong tập kiểm tra, làm điểm quá lạc quan khi nhiệm vụ thật là chất lạ. Bài báo dẫn Sheridan (ước lượng từ chọn ngẫu nhiên lạc quan hơn kiểu tiến cứu), Landrum và cộng sự (dữ liệu Novartis: chia ngẫu nhiên lạc quan hơn chia theo láng giềng), và cả lĩnh vực xử lý ngôn ngữ tự nhiên.</p></details>
+<details><summary>Chia theo thời gian</summary>
+<p>Xếp theo ngày đo; xấp xỉ đánh giá tiến cứu và hợp với mô hình cho dự án hoá dược. Hạn chế: (1) không phải kiểm chứng tiến cứu thật vì mô hình có thể ảnh hưởng chất nào được tổng hợp sau đó; (2) chỉ ghi nhận chất đã tổng hợp và thử, chất bị loại không thấy, nên mang thiên hướng của nhóm tạo dữ liệu; xu hướng thời gian có thể phản ánh thay đổi thực hành; (3) không kiểm soát độ giống — Kearnes và cộng sự thấy nhiều chất giống, thậm chí trùng, giữa tập huấn luyện và kiểm tra ở dữ liệu công nghiệp; (4) ngày thường lấy từ ngày đưa vào cơ sở dữ liệu nên có thể lệch.</p></details>
+<details><summary>Chia theo siêu dữ liệu</summary>
+<p>Tách theo dự án, thí nghiệm, phòng lab, bằng sáng chế hoặc bộ dữ liệu. Ví dụ: huấn luyện trên một bộ và kiểm tra trên PDBbind, CSAR-NRC-HiQ hay FEP; trong sàng lọc ảo, chất hoạt động từ các bằng sáng chế khác nhau cho huấn luyện/kiểm tra; chất không hoạt động đo thực nghiệm và chất giả định (decoy) nên đặt ở các phần riêng; hoặc huấn luyện trên số liệu sinh hoá và kiểm tra trên tế bào. Lưu ý: chất lượng và điều kiện thí nghiệm khác nhau giữa các nguồn nên cần xem kỹ siêu dữ liệu; gộp nguồn cần hài hoà dữ liệu, chuẩn hoá cấu trúc (cùng một phân tử có thể có nhiều chuỗi SMILES khác nhau nên khử trùng bằng so khớp chuỗi là chưa đủ). Hiệu năng có thể giảm mạnh khi huấn luyện ở nguồn này và kiểm tra ở nguồn khác.</p></details>
+<details><summary>Chia theo scaffold / cấu trúc con</summary>
+<p>Các phân tử cùng khung xếp chung một phần, dễ diễn giải. Nhưng phụ thuộc định nghĩa khung và không đảm bảo tách biệt cấu trúc thực sự (khung khác nhau có thể chỉ khác một nguyên tử); có thể quá lạc quan nếu không kiểm soát thêm độ giống giữa các khung. Dữ liệu bị chi phối bởi ít khung đông, nhiều khung chỉ có vài chất hoặc một chất. Giống khung không đảm bảo giống tính chất (activity cliff). Có thể chia trong từng nhãn hoạt tính hoặc phân tầng theo giá trị đích. Trong QSAR, scaffold split từng phổ biến nhưng ngày càng được bổ sung hoặc thay bằng các cách dựa trên độ giống/phân cụm.</p></details>
+<details><summary>Chia theo biểu diễn phân tử</summary>
+<p>Dùng mô tả vật lý hoá học, fingerprint (Morgan, MACCS, pharmacophore) hoặc embedding học sâu (GNN, mô hình ngôn ngữ phân tử). Phân chia qua chọn theo khoảng cách/láng giềng, tối ưu đa dạng hoặc phân cụm. Kennard-Stone chọn tập huấn luyện phủ không gian, để lại chất ít khác biệt cho kiểm tra nên có thể lạc quan; OptiSim cân bằng đa dạng và tính đại diện. AVE dùng khoảng cách cặp giữa huấn luyện và kiểm tra để giảm thiên lệch (dùng để xây LIT-PCBA) nhưng tốn tính toán với thư viện lớn. Phân cụm gồm phân cấp, k-means, Butina, BitBIRCH, UMAP; "cluster-shuffle" gán nguyên cụm cho từng phần để tăng tách biệt, còn "cluster-stratified" lấy từ mỗi cụm vào cả hai phần. Có cả các phương pháp thuật toán giữ phân bố không gian phân tử. BitBIRCH giúp phân cụm thư viện lớn nhanh hơn và ít bộ nhớ hơn so với Taylor-Butina.</p></details>
+<details><summary>Các cân nhắc quan trọng</summary>
+<p>Độ giống cao giữa huấn luyện và kiểm tra có thể là thiên lệch lấy mẫu chứ chưa chắc là rò rỉ. Với tối ưu hit/lead, giống nhau là chấp nhận được; với sàng lọc ảo và scaffold hopping, cần tách xa hơn. Nên đánh giá độ giống trong ngữ cảnh ứng dụng; với dữ liệu phân tử–đích, cần cân nhắc cả độ giống của đích. Nhiều cách chia vẫn có yếu tố ngẫu nhiên (ví dụ gán cụm), nên tương lai có thể dùng gán tham lam hoặc tối ưu có ràng buộc. Không một phép chia nào mô tả đầy đủ hiệu năng; nên xét nhiều mức độ giống nhau (SPECTRA, đường cong suy giảm và diện tích dưới đường cong), chuyển trọng tâm từ "cách chia tốt nhất" sang hiểu kịch bản mà mỗi phép chia đại diện.</p></details>
+<details><summary>Khai báo (Declarations)</summary>
+<p>Không có bộ dữ liệu nào được tạo hoặc phân tích. Không có xung đột lợi ích liên quan. Nghiên cứu được hỗ trợ bởi ANR (Pháp), EPSRC, Wolfson Foundation và Royal Society; ba tác giả đầu nhận học bổng chương trình Erasmus Mundus "ChEMoinformatics+". Bài có 75 tài liệu tham khảo.</p></details>
+
+<p class="note">Trang công khai do AI diễn giải từ bản thảo ChemRxiv; hãy đối chiếu bản gốc khi trích dẫn.</p>
+</main>
+</body>
+</html>
