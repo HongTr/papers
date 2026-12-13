@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Small-Molecule Data Splitting for Machine Learning in Drug Design — Easy read</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:17px;line-height:1.7;max-width:760px;margin:0 auto;padding:16px 18px 60px;color:#1f2933;background:#fff}
+h1{font-size:1.7em;line-height:1.3;margin-bottom:.2em}
+h2{margin-top:2em;border-bottom:2px solid #e2e8f0;padding-bottom:.2em}
+.meta{color:#52606d;font-size:.95em}
+.box{background:#f0f7ff;border-left:5px solid #2f80ed;padding:10px 16px;border-radius:6px;margin:1em 0}
+.ai{background:#fff8e6;border-left:5px solid #f2a900;padding:8px 14px;border-radius:6px;font-size:.95em}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95em}
+th,td{border:1px solid #cbd2d9;padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#f1f5f9}
+.tablewrap{overflow-x:auto}
+nav ul{padding-left:20px}
+details{border:1px solid #cbd2d9;border-radius:6px;padding:6px 14px;margin:.7em 0}
+summary{cursor:pointer;font-weight:600}
+a{color:#1b6ac9}
+svg{max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<h1>Small-Molecule Data Splitting for Machine Learning in Drug Design</h1>
+<p class="meta">Cao-Minh Truong, Van-Thinh To, Gia-Bao Truong, Alexey Orlov, Pedro J. Ballester, Olivier Taboureau, Viet-Khoa Tran-Nguyen · Université Paris Cité, CNRS, Univ. of Strasbourg, Imperial College London · ChemRxiv preprint, 30 September 2026 (not peer reviewed) · doi:10.26434/chemrxiv.15009691/v1</p>
+<p class="ai"><b>Note:</b> This page is an easy-to-read explanation written by an AI. Passages marked "AI interpretation" are the AI's own reading, not statements from the authors.</p>
+
+<nav class="box"><b>Jump to</b>
+<ul>
+<li><a href="#s1">30-second summary</a></li>
+<li><a href="#s2">The problem and why it matters</a></li>
+<li><a href="#s3">The five splitting strategies</a></li>
+<li><a href="#s4">Key comparison table</a></li>
+<li><a href="#s5">Limitations and implications</a></li>
+<li><a href="#s6">Glossary</a></li>
+<li><a href="#s7">Section-by-section details</a></li>
+</ul></nav>
+
+<h2 id="s1">30-second summary</h2>
+<div class="box">
+<p><b>Main conclusion:</b> There is no single "best" way to split data when testing a drug-design AI model. The right split depends on what you want the model to do in real life.</p>
+<ul>
+<li>Before a model is tested, the data is divided into a <i>training set</i> (to learn from) and a <i>test set</i> (to be graded on). How you divide it changes how good the model looks.</li>
+<li>Random splits are simple but often give flattering scores, because test molecules resemble training molecules.</li>
+<li>Time-based, source-based (metadata) and scaffold-based splits each fix some problems but leave others, mainly because they do not directly control how similar training and test molecules are.</li>
+<li>Splits built on molecular similarity (clustering, AVE and similar) give the most direct control, but depend on the chosen representation and can be costly to compute.</li>
+<li>High similarity between training and test molecules is not always bad. It matches some tasks, such as optimizing a known compound series.</li>
+</ul></div>
+
+<h2 id="s2">The problem and why it matters</h2>
+<p>Machine-learning models predict properties of small molecules, such as whether a compound binds a disease target. To judge such a model fairly, you hold back some molecules it has never seen and check its predictions on them. The way molecules are assigned to the training or test group decides how hard that exam is.</p>
+<p>If the exam is too easy (test molecules nearly identical to training ones), the model seems great but may fail on truly new chemistry. The authors say the splitting strategy should match the intended use of the model and the kind of generalization you want to measure. Splits are also used for tuning settings, choosing molecular representations and comparing model designs.</p>
+
+<h2 id="s3">The five splitting strategies</h2>
+<p>The paper groups strategies by the information used to make the split.</p>
+<svg viewBox="0 0 640 150" role="img" aria-label="Five split types">
+<rect x="5" y="20" width="118" height="70" rx="8" fill="#e8f1fd" stroke="#2f80ed"/><text x="64" y="50" text-anchor="middle" font-size="14">Random</text><text x="64" y="70" text-anchor="middle" font-size="11">shuffle &amp; cut</text>
+<rect x="132" y="20" width="118" height="70" rx="8" fill="#e8f1fd" stroke="#2f80ed"/><text x="191" y="50" text-anchor="middle" font-size="14">Time-based</text><text x="191" y="70" text-anchor="middle" font-size="11">old → new</text>
+<rect x="259" y="20" width="118" height="70" rx="8" fill="#e8f1fd" stroke="#2f80ed"/><text x="318" y="50" text-anchor="middle" font-size="14">Metadata</text><text x="318" y="70" text-anchor="middle" font-size="11">by source/assay</text>
+<rect x="386" y="20" width="118" height="70" rx="8" fill="#e8f1fd" stroke="#2f80ed"/><text x="445" y="50" text-anchor="middle" font-size="14">Scaffold</text><text x="445" y="70" text-anchor="middle" font-size="11">by core structure</text>
+<rect x="513" y="20" width="122" height="70" rx="8" fill="#e8f1fd" stroke="#2f80ed"/><text x="574" y="50" text-anchor="middle" font-size="14">Representation</text><text x="574" y="70" text-anchor="middle" font-size="11">by similarity</text>
+<text x="320" y="125" text-anchor="middle" font-size="12" fill="#52606d">Left to right: less control over similarity → more direct control</text>
+</svg>
+<p class="ai"><b>AI interpretation:</b> The left-to-right "control" ordering in the picture is a simplification of the paper's discussion, not a ranking the authors give.</p>
+<p><b>Analogy (AI interpretation):</b> Think of a school exam. A random split is like giving students an exam made of the homework questions with the numbers changed. A similarity-based split lets you decide how far the exam is from the homework.</p>
+<ol>
+<li><b>Random:</b> randomly pick some molecules for training, the rest for testing.</li>
+<li><b>Time-based:</b> train on older data, test on newer data.</li>
+<li><b>Metadata-based:</b> split by where the data came from (project, assay, lab, patent, dataset).</li>
+<li><b>Scaffold/substructure-based:</b> keep molecules sharing the same core structure together in one group.</li>
+<li><b>Molecular representation-based:</b> use numbers describing each molecule to measure similarity, then split by distance or clusters.</li>
+</ol>
+
+<h2 id="s4">Key comparison table</h2>
+<p>This is a perspective article, so it has no new experiments. The table below summarizes the paper's Table 1.</p>
+<div class="tablewrap"><table>
+<tr><th>Strategy</th><th>Principle</th><th>Strengths / best use</th><th>Main limitations</th></tr>
+<tr><td>Random</td><td>No molecular or experimental constraints</td><td>Simple and cheap; sanity check; reference for comparing models and representations; hyperparameter tuning</td><td>High training-test similarity; possible class-separation bias; inflated performance estimates</td></tr>
+<tr><td>Time-based</td><td>Earlier data trains, later data tests</td><td>Evaluates on future instances</td><td>Not true prospective validation; incomplete picture of drug discovery; no control of similarity; dates can be inaccurate</td></tr>
+<tr><td>Metadata-based</td><td>Separate by experimental source or provenance</td><td>Tests across different contexts or sources; reveals data inconsistencies</td><td>Source-dependent quality; variability between sources, assays, projects; no control of similarity</td></tr>
+<tr><td>Scaffold/substructure</td><td>Separate predefined chemical cores</td><td>Chemically interpretable (e.g., Bemis-Murcko scaffolds)</td><td>Uneven representation; depends on scaffold definition; different scaffolds can still be very similar</td></tr>
+<tr><td>Representation-based</td><td>Similarity from molecular representations</td><td>Direct similarity control; flexible; works with many representations (e.g., AVE, Butina, BitBIRCH, UMAP clustering)</td><td>Depends on representation, similarity metric and procedure; can be computationally heavy</td></tr>
+</table></div>
+
+<h2 id="s5">Limitations and implications</h2>
+<ul>
+<li><b>Similarity is not good or bad by itself.</b> For hit or lead optimization, test molecules related to known active compounds are realistic. For finding new chemistry (e.g., scaffold hopping), you want more separation.</li>
+<li><b>Sampling bias vs. data leakage:</b> the authors note that high training-test similarity is sometimes called "leakage" but may be only sampling bias in the strict sense.</li>
+<li><b>Sanity check:</b> if a split does not control similarity, measure the cross-split overlap to see how hard the test really is.</li>
+<li><b>Target similarity</b> may matter too, depending on whether you predict for new ligands, new targets, or both.</li>
+<li><b>Randomness remains:</b> even clustering-based splits often assign clusters to sets randomly, which can change results. The authors suggest greedy or constrained-optimization assignment methods as future work, at extra computational cost.</li>
+<li><b>No single split is enough.</b> Instead, evaluate across several levels of training-test similarity (for example SPECTRA and the "degradation curve" with its area under the curve) to understand what each split represents.</li>
+</ul>
+<p class="ai"><b>AI interpretation:</b> A practical takeaway is to state clearly what real-world task your model is for, pick the split that mimics it, and report how similar the training and test sets actually are.</p>
+
+<h2 id="s6">Glossary</h2>
+<div class="tablewrap"><table>
+<tr><th>Term</th><th>Plain-English meaning</th></tr>
+<tr><td>Data splitting</td><td>Dividing a dataset into training, validation and test parts.</td></tr>
+<tr><td>Generalization</td><td>How well a model works on data it has not seen.</td></tr>
+<tr><td>Hyperparameter</td><td>A setting of the model chosen by the user, not learned from data.</td></tr>
+<tr><td>Scaffold (Bemis-Murcko)</td><td>The core of a molecule: its ring systems and linkers once side chains are removed.</td></tr>
+<tr><td>Activity cliff</td><td>A pair of very similar molecules with very different potency.</td></tr>
+<tr><td>Congeneric series</td><td>A group of closely related compounds, usually variations of one core.</td></tr>
+<tr><td>Fingerprint</td><td>A string of bits encoding a molecule's structural features (e.g., Morgan, MACCS).</td></tr>
+<tr><td>Embedding</td><td>A learned numerical description of a molecule from a neural network.</td></tr>
+<tr><td>Clustering (Butina, BitBIRCH, UMAP-based)</td><td>Grouping similar molecules; BitBIRCH is a faster method for large libraries.</td></tr>
+<tr><td>AVE</td><td>Asymmetric Validation Embedding: a score and method that measures and reduces bias between training and test sets using nearest-neighbor distances.</td></tr>
+<tr><td>Virtual screening</td><td>Using computers to pick likely active compounds from huge libraries.</td></tr>
+<tr><td>Scaffold hopping</td><td>Finding active molecules that have a different core than known ones.</td></tr>
+<tr><td>QSAR</td><td>Quantitative structure-activity relationship: models linking structure to activity.</td></tr>
+<tr><td>SMILES</td><td>A text notation for molecules; the same molecule can have several strings.</td></tr>
+<tr><td>Decoys</td><td>Assumed-inactive molecules used as negatives.</td></tr>
+</table></div>
+
+<h2 id="s7">Section-by-section details</h2>
+
+<details><summary>Introduction</summary>
+<p>Splitting divides data into subsets for training, model selection and testing. How compounds are allocated shapes how performance is read. The paper classifies strategies as random, time-based, metadata-based, scaffold- or substructure-based, and molecular representation-based (its Table 1). Splits also support tuning, feature selection and model comparison, so the choice should fit the intended use.</p></details>
+
+<details><summary>Random splitting</summary>
+<p>Randomly selects a fraction for training and the rest for testing; partition size or class proportions may be enforced. It is cheap and useful as a reference, but can leave test molecules very close to training ones, including congeneric compounds, and can create class-separation bias. Models may "interpolate" within local chemical series. The authors cite Sheridan (random selection gave more optimistic estimates than prospective-like selection), Landrum et al. (more optimistic results on Novartis data under random vs. neighbor-based splits), and a natural-language-processing study with similar concerns.</p></details>
+
+<details><summary>Time-based (temporal) splitting</summary>
+<p>Orders compounds by measurement date; earlier for training, later for testing. Four limitations are discussed: (1) not true prospective validation, since model-guided decisions can change which compounds are made later; (2) only synthesized and tested compounds are recorded, so team preferences enter the data, and trends can reflect changes in practice; (3) no control of similarity, as Kearnes et al. found substantial similarity, even identical compounds, across temporal splits of industrial data; (4) dates are often database inclusion dates, which can differ from the experiment or publication date.</p></details>
+
+<details><summary>Metadata-based splitting</summary>
+<p>Separates data by project, assay, lab, patent or dataset. Examples: binding-affinity models trained on one curated set and tested on others (PDBbind, CSAR-NRC-HiQ, FEP datasets); virtual screening where actives from some patents train and others test; keeping measured and assumed negatives in separate partitions; training on biochemical data and testing on cellular data. Key concerns: assays, protocols and curation vary between sources; the same molecule can have different SMILES, so exact-string deduplication is insufficient and requires standardization first; similarity is not controlled; performance can drop when moving between sources.</p></details>
+
+<details><summary>Scaffold- or substructure-based splitting</summary>
+<p>Molecules with the same predefined core go to the same subset, most often using Bemis-Murcko scaffolds. This is interpretable, but results depend on the scaffold definition, and molecules with different scaffolds can still be highly similar, so estimates may be optimistic. Datasets dominated by a few common scaffolds give uneven representation, with many singletons. Same-scaffold molecules can differ greatly in potency (activity cliffs). Scaffolds can be assigned within activity labels or stratified by target values, but this does not remove residual similarity. In QSAR, scaffold splitting has increasingly been complemented or replaced by similarity- or clustering-based schemes.</p></details>
+
+<details><summary>Molecular representation-based splitting</summary>
+<p>Uses descriptors, fingerprints (Morgan, MACCS, pharmacophore) or learned embeddings (graph neural networks, molecular language models), then splits by distance, diversity optimization or clustering. Kennard-Stone and related methods pick training compounds to cover the space, leaving less-dissimilar compounds for testing, which can be optimistic; OptiSim balances diversity and representativeness. AVE uses nearest-neighbor distances across activity classes and was used to build the LIT-PCBA benchmark, but can be slow on large libraries. Clustering (hierarchical, k-means, Butina, BitBIRCH, UMAP-based) supports "cluster-shuffle" (whole clusters to separate sets) or "cluster-stratified" sampling (each cluster in both sets). Algorithmic splitting preserves overall distribution. BitBIRCH improves speed and memory use compared with conventional Taylor-Butina clustering.</p></details>
+
+<details><summary>Critical considerations</summary>
+<p>Realism depends on the application. Sampling bias differs from leakage. High similarity can be appropriate for lead optimization; greater separation suits scaffold hopping and virtual screening. Cross-split overlap should be checked when similarity is not controlled, and target similarity may matter. Stochastic cluster assignment can cause variation; greedy or constrained optimization could improve reproducibility. No single split characterizes a model; evaluating across a spectrum of similarity (SPECTRA, degradation curves and their area under the curve) shifts the focus from the "best" split to understanding the scenario each split represents.</p></details>
+
+<details><summary>Declarations</summary>
+<p>No datasets were generated or analyzed. Funding includes the French ANR (ANR-25-CE45-0171), EPSRC, the Wolfson Foundation and the Royal Society. The authors report no relevant conflicts of interest. The first three authors contributed equally.</p></details>
+
+<p class="meta">This page is a simplified summary of a preprint that has not been peer reviewed. Always consult the original paper for precise statements.</p>
+</body>
+</html>
