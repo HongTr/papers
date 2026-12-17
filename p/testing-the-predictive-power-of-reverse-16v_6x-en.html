@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Testing the predictive power of reverse screening to infer drug targets, with the help of machine learning — Easy read</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:17px;line-height:1.7;max-width:760px;margin:0 auto;padding:16px 18px 60px;color:#1f2933;background:#fff}
+h1{font-size:1.7em;line-height:1.3;margin-bottom:.2em}
+h2{margin-top:2em;border-bottom:2px solid #e2e8f0;padding-bottom:.2em}
+h3{margin-top:1.4em}
+.meta{color:#52606d;font-size:.95em}
+.box{background:#f0f7ff;border-left:5px solid #2f80ed;padding:10px 16px;border-radius:6px;margin:1em 0}
+.ai{background:#fff8e6;border-left:5px solid #f2a900;padding:8px 14px;border-radius:6px;font-size:.95em}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95em}
+th,td{border:1px solid #cbd2d9;padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#f1f5f9}
+.tablewrap{overflow-x:auto}
+nav ul{padding-left:20px}
+details{border:1px solid #cbd2d9;border-radius:6px;padding:6px 14px;margin:.7em 0}
+summary{cursor:pointer;font-weight:600}
+a{color:#1b6ac9}
+svg{max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<h1>Testing the predictive power of reverse screening to infer drug targets, with the help of machine learning</h1>
+<p class="meta">Antoine Daina &amp; Vincent Zoete · SIB Swiss Institute of Bioinformatics; University of Lausanne / Ludwig Institute for Cancer Research · <i>Communications Chemistry</i> 7:105 (2024) · doi:10.1038/s42004-024-01179-2 · Open Access (CC BY 4.0)</p>
+<p class="ai"><b>Note:</b> This page is an easy-to-read explanation written by an AI. Numbers come from the paper. Passages marked "AI interpretation" are the AI's own reading, not statements from the authors.</p>
+
+<nav class="box"><b>Jump to</b>
+<ul>
+<li><a href="#s1">30-second summary</a></li>
+<li><a href="#s2">The problem and why it matters</a></li>
+<li><a href="#s3">How the method works</a></li>
+<li><a href="#s4">Key results</a></li>
+<li><a href="#s5">Limitations and implications</a></li>
+<li><a href="#s6">Glossary</a></li>
+<li><a href="#s7">Section-by-section details</a></li>
+</ul></nav>
+
+<h2 id="s1">30-second summary</h2>
+<div class="box">
+<p><b>Main conclusion:</b> A simple machine-learning model that guesses a molecule's protein target by finding "look-alike" molecules with known targets works very well. On more than 364,000 new molecules, its top guess out of 2069 proteins was correct <b>51.2%</b> of the time, compared with about 0.1% for random guessing.</p>
+<ul>
+<li>The idea rests on the <i>similarity principle</i>: molecules that look alike (in shape and in chemical structure) tend to act on the same proteins.</li>
+<li>The model was trained on about 502,000 molecules from the public ChEMBL database and tested on 364,201 completely different molecules from the commercial Reaxys database. That is a very large, truly external test.</li>
+<li>The correct target was in the top 15 guesses for 72.9% of molecules and in the top 100 for 85.9%.</li>
+<li>Even for molecules whose core structures never appear in the training data, the top guess was right 36.2% of the time.</li>
+<li>Predictions are much better for proteins with many known, chemically diverse active molecules. The authors urge databases to collect <i>diverse</i> data, and urge developers to test their tools on large, separate datasets like these.</li>
+</ul></div>
+
+<h2 id="s2">The problem and why it matters</h2>
+<p>A drug works by attaching to one or more proteins in the body, called its <b>targets</b>. Most drugs hit more than one target. Some extra targets cause side effects; others open the door to using an old drug for a new disease (<b>drug repurposing</b>). Knowing all the likely targets of a molecule early on saves time and money.</p>
+<p>Testing every molecule against every protein in the lab is impossible: there are too many molecules and too few physical samples. So researchers use fast computer methods. One popular approach is <b>ligand-based reverse screening</b>: take a new molecule, compare it with large libraries of molecules whose targets are already known, and suggest the targets of its closest look-alikes.</p>
+<p>Many such tools exist, but the authors point out a gap: papers usually compare algorithms on internal tests (re-shuffling the same data), and rarely check how well a tool predicts targets for <b>truly new</b> molecules from an independent source. Building a large, clean, separate test set is hard, so it was rarely done. This paper does exactly that, at a scale not done before.</p>
+
+<h2 id="s3">How the method works</h2>
+<p><b>Analogy (AI interpretation):</b> Imagine guessing what job a stranger has. You look through a huge photo album of people whose jobs you know, find the people who look most like the stranger (similar face shape, similar clothes), and guess the jobs of those look-alikes. The more people per job in the album, and the more varied they are, the better your guess. Here, the "stranger" is a new molecule, the "jobs" are protein targets, and "looking alike" is measured in two ways: 3D shape and 2D chemical structure.</p>
+
+<svg viewBox="0 0 720 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram of the reverse screening workflow">
+<style>.b{fill:#f0f7ff;stroke:#2f80ed;stroke-width:2}.t{font:14px sans-serif;fill:#1f2933}.s{font:12px sans-serif;fill:#52606d}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2f80ed"/></marker></defs>
+<rect class="b" x="10" y="60" width="150" height="100" rx="10"/>
+<text class="t" x="85" y="95" text-anchor="middle">New molecule</text>
+<text class="s" x="85" y="117" text-anchor="middle">(from Reaxys,</text>
+<text class="s" x="85" y="134" text-anchor="middle">364,201 in total)</text>
+<rect class="b" x="195" y="20" width="160" height="180" rx="10"/>
+<text class="t" x="275" y="50" text-anchor="middle">Compare with</text>
+<text class="t" x="275" y="70" text-anchor="middle">known actives</text>
+<text class="s" x="275" y="95" text-anchor="middle">for each of 2069</text>
+<text class="s" x="275" y="112" text-anchor="middle">human proteins</text>
+<text class="s" x="275" y="140" text-anchor="middle">best 3D-Score (shape)</text>
+<text class="s" x="275" y="160" text-anchor="middle">best 2D-Score (structure)</text>
+<rect class="b" x="390" y="60" width="150" height="100" rx="10"/>
+<text class="t" x="465" y="95" text-anchor="middle">Logistic model</text>
+<text class="s" x="465" y="117" text-anchor="middle">turns scores into</text>
+<text class="s" x="465" y="134" text-anchor="middle">a probability</text>
+<rect class="b" x="575" y="60" width="135" height="100" rx="10"/>
+<text class="t" x="642" y="95" text-anchor="middle">Ranked list</text>
+<text class="s" x="642" y="117" text-anchor="middle">most → least</text>
+<text class="s" x="642" y="134" text-anchor="middle">likely targets</text>
+<line x1="160" y1="110" x2="192" y2="110" stroke="#2f80ed" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="355" y1="110" x2="387" y2="110" stroke="#2f80ed" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="540" y1="110" x2="572" y2="110" stroke="#2f80ed" stroke-width="2" marker-end="url(#ar)"/>
+</svg>
+
+<h3>Training (learning from known data)</h3>
+<ol>
+<li><b>Collect data.</b> From ChEMBL (version 25), the authors took 501,959 molecules with measured activity on 3669 protein targets (human, rat or mouse). "Active" meant a strong effect at 10 µM or less; "inactive" meant 100 µM or more.</li>
+<li><b>Describe each molecule two ways.</b> (a) 3D shape plus charge and fat-loving (lipophilic) character: 20 possible 3D shapes per molecule, each turned into a list of 18 numbers (<i>ES5D vectors</i>). (b) 2D chemical structure: a 1024-bit on/off code listing which small chemical fragments are present (<i>FP2 fingerprints</i>).</li>
+<li><b>Score similarity.</b> For each pair of molecules, compute a shape similarity (3D-Score) and a structure similarity (2D-Score, the Tanimoto coefficient).</li>
+<li><b>Train a simple model.</b> A <i>logistic regression</i> learns how to combine the two scores into a probability that a molecule is active on a protein. Because the scores behave differently for small and large molecules, 51 separate models were trained by molecule size (number of heavy atoms), and their settings were smoothed with a curve. The training used 10 inactives for every 1 active.</li>
+</ol>
+<h3>External testing (the core of the paper)</h3>
+<ol>
+<li><b>Build a separate test set.</b> From Reaxys, take 364,201 active molecules that are <b>not</b> in ChEMBL, acting on 1180 human proteins that ChEMBL also covers.</li>
+<li><b>Reverse screen.</b> Compare each test molecule with the 405,544 ChEMBL actives on 2069 human proteins. For each protein, keep the best shape score and best structure score.</li>
+<li><b>Rank.</b> Turn the scores into probabilities and rank all 2069 proteins.</li>
+<li><b>Check.</b> See where the truly known target(s) of the molecule land in that ranking.</li>
+</ol>
+
+<h2 id="s4">Key results</h2>
+<h3>How often the correct target is found</h3>
+<div class="tablewrap"><table>
+<tr><th>Test group</th><th>Number of molecules</th><th>Correct at rank #1</th><th>Within top 15</th><th>Within top 100</th></tr>
+<tr><td>Whole external test set</td><td>364,201</td><td>51.2%</td><td>72.9%</td><td>85.9%</td></tr>
+<tr><td>"Distinct" test set (core structures never seen in training)</td><td>32,748 (9.0%)</td><td>36.2%</td><td>67.0%</td><td>80.0%</td></tr>
+<tr><td>Molecules with exactly one known target</td><td>300,978</td><td>49.7%</td><td>70.5%</td><td>83.4%</td></tr>
+</table></div>
+<p>Other figures: random ranking would give about 0.1% at rank #1. For the distinct set, 51.8% were correct within the top 5. For single-target molecules, the paper says the top-15 and top-100 lists are enriched by 55-fold and 10-fold.</p>
+
+<h3>Effect of how much is known about each protein</h3>
+<div class="tablewrap"><table>
+<tr><th>Known active molecules per protein (in ChEMBL)</th><th>Share of proteins</th><th>Correct at rank #1</th><th>Within top 100</th><th>Enrichment</th></tr>
+<tr><td>10 or fewer</td><td>11%</td><td>11.4%</td><td>19.8%</td><td>2.3-fold</td></tr>
+<tr><td>11 to 100</td><td>36%</td><td>40.0%</td><td>72.5%</td><td>8.5-fold</td></tr>
+<tr><td>More than 1000</td><td>13%</td><td>56.3%</td><td>93.9%</td><td>11-fold</td></tr>
+</table></div>
+
+<h3>Effect of chemical diversity of each protein's known actives (rank #15)</h3>
+<div class="tablewrap"><table>
+<tr><th>Number of scaffolds among a protein's actives</th><th>Approximate success within top 15</th></tr>
+<tr><td>10 or fewer</td><td>about 55%</td></tr>
+<tr><td>11 to 50 (~36% of proteins)</td><td>about 65%</td></tr>
+<tr><td>More than 500 (only 1–4% of proteins)</td><td>about 80%</td></tr>
+</table></div>
+
+<h3>Are training and test sets comparable but different?</h3>
+<div class="tablewrap"><table>
+<tr><th>Check</th><th>Training set (501,959)</th><th>Test set (364,201)</th></tr>
+<tr><td>Murcko scaffolds</td><td>25,046 (20.0 molecules/scaffold)</td><td>21,820 (16.7 molecules/scaffold)</td></tr>
+<tr><td>Oprea scaffolds</td><td>38,896 (12.9 molecules/scaffold)</td><td>33,754 (10.8 molecules/scaffold)</td></tr>
+<tr><td>Shared Murcko scaffolds</td><td colspan="2">10,317 (41.2% of training, 47.3% of test)</td></tr>
+<tr><td>Shared Oprea scaffolds</td><td colspan="2">15,004 (38.6% of training, 44.5% of test)</td></tr>
+<tr><td>Average molecular weight (g/mol)</td><td>430.91</td><td>465.72</td></tr>
+<tr><td>Average lipophilicity (WLOGP)</td><td>4.16</td><td>3.74</td></tr>
+</table></div>
+<p>So the two sets cover the same "kind" of drug-like molecules (similar physical properties) but are chemically quite different (less than half their scaffolds overlap).</p>
+
+<h2 id="s5">Limitations and implications</h2>
+<h3>Limitations</h3>
+<ul>
+<li><b>Proteins with little data are hard.</b> With 10 or fewer known actives, the top guess is right only 11.4% of the time. The method can only find a target if similar molecules are already known for it.</li>
+<li><b>New chemistry is harder.</b> Success drops from 51.2% to 36.2% at rank #1 for molecules with never-seen core structures.</li>
+<li><b>Very small molecules</b> (few heavy atoms) give noisier, weaker results, partly because small molecules tend to bind many proteins and partly because there is less training data for them.</li>
+<li><b>Only targets shared by both databases were tested</b> (1180 human proteins, out of more than 14,000 human proteins with small-molecule data in Reaxys). Only about 5% of Reaxys bioactive compounds were used.</li>
+<li>The probabilities were used only to <i>rank</i> targets, not as exact probabilities of activity.</li>
+<li>Part of the test data (Reaxys) is commercial; only the first 300 test entries include full structures for everyone to check.</li>
+<li><span class="ai">AI interpretation:</span> the study evaluates one specific model (the one behind the SwissTargetPrediction web tool, developed by the same group). It does not compare it head-to-head against other modern methods on the same test set.</li>
+</ul>
+<h3>Implications and applications</h3>
+<ul>
+<li><b>Phenotypic screens:</b> when a molecule has an effect on cells but no one knows why, the ranked list points to the most likely target proteins to test first.</li>
+<li><b>Polypharmacology / side effects:</b> helps choose which extra proteins to check a drug candidate against.</li>
+<li><b>Drug repurposing:</b> suggests new targets, and hence new uses, for existing drugs.</li>
+<li><b>Data policy:</b> databases should aim for <i>diverse</i> active molecules and targets, not just more of the same.</li>
+<li><b>Benchmarking:</b> developers should test target-prediction tools in an application-like way on large, high-quality, non-overlapping datasets. The authors share their processed datasets on Zenodo.</li>
+<li>The method is simple and fast enough to run behind free websites (for example SwissTargetPrediction or SEA), so non-experts can use it.</li>
+</ul>
+
+<h2 id="s6">Glossary</h2>
+<div class="tablewrap"><table>
+<tr><th>Term</th><th>Plain-English meaning</th></tr>
+<tr><td>Target (protein target)</td><td>The protein in the body that a drug attaches to in order to have its effect.</td></tr>
+<tr><td>Similarity principle</td><td>The idea that molecules that look alike tend to have similar biological effects.</td></tr>
+<tr><td>Reverse screening</td><td>Instead of testing many molecules against one protein, test one molecule against many proteins (here, by computer) to find its likely targets.</td></tr>
+<tr><td>Ligand-based</td><td>Using only information about the small molecules (ligands), not the 3D structure of the proteins.</td></tr>
+<tr><td>Ligand / active</td><td>A small molecule that binds a protein; "active" means it had a strong measured effect (here at 10 µM or less).</td></tr>
+<tr><td>µM (micromolar)</td><td>A unit of concentration. Lower values mean a molecule works at smaller doses, i.e. it is more potent.</td></tr>
+<tr><td>IC50, EC50, Ki, KD</td><td>Standard lab measures of how strongly a molecule acts on or binds to a protein.</td></tr>
+<tr><td>ChEMBL</td><td>A large, free public database of molecules and their measured biological activities.</td></tr>
+<tr><td>Reaxys</td><td>A large commercial chemistry database (by Elsevier), used here as an independent source of test molecules.</td></tr>
+<tr><td>Fingerprint (FP2)</td><td>A barcode-like list of 1024 on/off bits saying which small chemical fragments a molecule contains.</td></tr>
+<tr><td>Tanimoto coefficient</td><td>A 0-to-1 score of how many fingerprint bits two molecules share; 1 means identical fingerprints.</td></tr>
+<tr><td>ES5D vector (ElectroShape)</td><td>A list of 18 numbers summarizing a molecule's 3D shape together with its charge and lipophilicity.</td></tr>
+<tr><td>Conformation / conformer</td><td>One possible 3D pose of a flexible molecule. Here, 20 low-energy poses per molecule.</td></tr>
+<tr><td>Manhattan distance</td><td>A simple way to measure how different two lists of numbers are: add up the absolute differences.</td></tr>
+<tr><td>Logistic regression</td><td>A simple machine-learning model that turns input scores into a probability between 0 and 1.</td></tr>
+<tr><td>Heavy atoms</td><td>All atoms except hydrogen; a rough measure of molecule size.</td></tr>
+<tr><td>Cross-validation</td><td>Splitting the training data into parts, training on some and testing on the rest, repeated, to check the model is stable.</td></tr>
+<tr><td>Matthews correlation coefficient (MCC)</td><td>A single score (−1 to 1) of how well a yes/no classifier works, robust when classes are unbalanced.</td></tr>
+<tr><td>External test set</td><td>Data from a different source, never used for training, to check how a model does on truly new cases.</td></tr>
+<tr><td>Scaffold (Murcko, Oprea)</td><td>The core "skeleton" of a molecule after removing side groups. Murcko keeps ring-and-linker frameworks; Oprea is a more abstract version.</td></tr>
+<tr><td>Enrichment (fold)</td><td>How many times better than random a shortlist is at containing the correct answer.</td></tr>
+<tr><td>Applicability domain</td><td>The range of molecules a model was built for; predictions outside it are less reliable.</td></tr>
+<tr><td>Z-factor</td><td>A statistic for how much two distributions overlap; here, very negative values mean the two sets are very similar in a property.</td></tr>
+<tr><td>Phenotypic screen</td><td>An experiment that looks for molecules causing a desired effect in cells or organisms, without knowing the target in advance.</td></tr>
+<tr><td>Polypharmacology</td><td>A drug acting on several targets at once.</td></tr>
+<tr><td>WLOGP, TPSA, fCsp3, HBA/HBD</td><td>Computed properties: fat-vs-water preference, polar surface area, share of "saturated" carbon atoms, and counts of hydrogen-bond acceptors/donors.</td></tr>
+</table></div>
+
+<h2 id="s7">Section-by-section details</h2>
+
+<details><summary>Introduction</summary>
+<p>Retrospective studies have shown that drugs often have several protein targets. Concepts like polypharmacology, specificity and repurposing matter throughout drug research, including early stages where many molecules must be evaluated with few physical samples, which calls for fast computer models.</p>
+<p>Earlier landmark work by Shoichet and colleagues on ligand-based reverse screening included lab experiments that confirmed about half of the predicted off-target effects of 656 drugs among 73 proteins. Many tools followed. The authors note that research has focused on comparing machine-learning algorithms with elaborate internal data splits, while the actual predictive ability on external data was overlooked, likely because good external test sets are hard to build. This paper aims to fill that gap.</p>
+</details>
+
+<details><summary>Training</summary>
+<p>The prediction engine is a logistic model combining shape and chemical similarity, trained on curated ChEMBL data (501,959 compounds, 3669 targets). Each compound gets twenty 18-dimension ES5D vectors (one per 3D conformation) and one 1024-bit FP2 fingerprint. All-against-all comparisons give a 3D-Score matrix (Manhattan-based similarity of the closest of 20 conformations) and a 2D-Score matrix (Tanimoto coefficients).</p>
+<p>Because the weight of each descriptor changes with molecular size, 51 subsets were made by the number of heavy atoms of the query molecule (≤10, then 11 to 59 one by one, then ≥60). For each, a binary logistic model found the best constant C and coefficients c1, c2; these were smoothed with a third-degree polynomial. Ten-fold cross-validated MCC confirmed robustness; smaller molecules gave lower MCC, precision and recall, linked to their poorer protein specificity and less populated classes.</p>
+</details>
+
+<details><summary>External validation</summary>
+<p>The evaluation mirrors real use: rank the most probable targets for as many active compounds as possible, and record where the experimentally known targets land. From Reaxys (version 03.2019), 364,201 small molecules not in the ChEMBL training set, active on 1180 human proteins shared with ChEMBL, were retrieved. Each was compared with all 405,544 compounds of the screening set (ChEMBL actives on human proteins) to find, for each of 2069 human targets, the most similar known active in shape and in structure. The best scores fed the logistic equation (using coefficients for the test molecule's size) to rank all 2069 proteins.</p>
+</details>
+
+<details><summary>Physicochemical and chemical spaces</summary>
+<p>Seven properties (WLOGP, fCsp3, rotatable bonds, TPSA, HBA, HBD, MW) have very similar distributions in both sets, shown by very negative Z-factors (from −18.45 for MW to −603.40 for HBD). So the test set lies within the model's applicability domain.</p>
+<p>Chemically, the sets differ: fewer than half of the scaffolds overlap under either the Murcko or Oprea definition, and the test set is more diverse (fewer molecules per scaffold). Using scaffolds absent from training, 48,001 test molecules (13.2%) have distinct Murcko scaffolds and 67,554 (18.5%) have distinct Oprea scaffolds; 32,748 molecules (9.0%) are distinct by both, forming the "Distinct test set".</p>
+<p>The test data were heavily filtered: only 1180 targets out of more than 14,000 human proteins with small-molecule data in Reaxys, and 364,201 compounds out of almost 7 million. Still, the test set remains large, diverse and distinct.</p>
+</details>
+
+<details><summary>Predictive ability</summary>
+<p>For 51.2% of test compounds the top-ranked protein was a validated target, versus 0.1% expected by chance. Success reaches 72.9% within the top 15 (the number typically shown on web tools) and plateaus at 85.9% at rank #100. Performance is roughly constant across molecule sizes, noisier for small molecules, slightly higher for larger ones, and most stable for 20 to 40 heavy atoms (typical of drugs).</p>
+<p>For the Distinct test set: 36.2% at rank #1, 51.8% at rank #5, 67.0% at rank #15, 80.0% at rank #100, which the authors see as robust performance even outside the training chemical space, useful both for "me-too" projects and for novel chemotypes.</p>
+<p>For the 300,978 compounds with exactly one known target: 49.7% at rank #1, 70.5% at #15 and 83.4% at #100 (55-fold and 10-fold enrichment, as stated by the authors).</p>
+<p>Success depends strongly on how much is known per target: 11.4% / 19.8% (rank #1 / #100) for targets with ≤10 actives; 40.0% / 72.5% for 11–100 actives; 56.3% / 93.9% for more than 1000 actives. More scaffold diversity among a target's actives also helps (about 55%, 65% and 80% at rank #15 for ≤10, 11–50 and &gt;500 scaffolds). The authors say this is the first time this relationship has been quantified, and encourage databases to gather diverse bioactive data.</p>
+<p>The logistic probability itself does not depend on the number of actives; one similar active is enough. Practical tools often add a similarity cut-off to save computing time. The authors recommend strict filtering when extracting data (from ChEMBL, PubChem or Reaxys), application-oriented validation, and use of large, non-overlapping datasets such as those they provide. They note that SwissTargetPrediction has been cited 2260 times (Clarivate, accessed March 19, 2024), 94% in research articles.</p>
+</details>
+
+<details><summary>Methods (data extraction, chemoinformatics, training, testing, scaffolds)</summary>
+<p><b>Data extraction.</b> ChEMBL 25 was chosen because it is open, has been used for earlier versions of the engine, and matches the time of the Reaxys 03.2019 access. ChEMBL: compounds with 5 to 80 heavy atoms, binding assays (confidence score &gt;3) on human, rat or mouse targets: 452,656 actives (≤10 µM), 46,165 inactives (≥100 µM), and 3138 "gray area" compounds. Reaxys: only actives (≤10 µM; IC50, EC50, Ki, KD, Kic or Km), in vitro assays. Molecules already in ChEMBL were removed (OpenBabel Obgrep, JChem Search), and targets were mapped to UniProt by human curation.</p>
+<p><b>Chemoinformatics.</b> Structures were standardized identically (salts and solvents removed, neutralized, kekulized). FP2 fingerprints encode linear fragments of 1 to 7 atoms. Molecules were protonated at pH 7.4, and 20 lowest-energy conformations generated for ES5D encoding (distances to six centroids in a 5D space: x, y, z, atomic charge, lipophilic contribution). Pairs with Tanimoto = 1.000 were checked: they were substructures, salt/solvate forms or stereoisomers; the same molecule was never found in both sets.</p>
+<p><b>Physicochemical description.</b> Seven descriptors computed with SwissADME; overlap measured with the Z-factor.</p>
+<p><b>Training methodology.</b> 51 size-based subsets; each compound compared with all actives of each target; a 10:1 inactive-to-active ratio; scikit-learn LogisticRegression (version 0.23.2, default settings); 10-fold cross-validation with MCC, precision and recall; final coefficients smoothed with a third-degree polynomial.</p>
+<p><b>Testing strategy.</b> Each test molecule's 20 ES5D vectors and FP2 fingerprint were compared with all ChEMBL actives per target; the best Ms and Tc values were fed into the logistic equation; all 2069 targets ranked. Probabilities serve only as ranking scores.</p>
+<p><b>Scaffold computation.</b> The strip-it program extracted Murcko (MURCKO_2) and Oprea (OPREA_2) scaffolds to describe chemical space, build the Distinct test set, and group actives per target by diversity.</p>
+</details>
+
+<details><summary>Data availability and disclosures</summary>
+<p>Processed data are on Zenodo (doi:10.5281/zenodo.7534175). The screening set file lists standardized SMILES, ChEMBL IDs and UniProt targets; the test set file lists Reaxys IDs and UniProt targets, with full structures for the first 300 entries. Received 6 April 2023; accepted 16 April 2024.</p>
+<p>Competing interests stated by the authors: V.Z. consults for Cellestia Biotech; both authors performed a research contract for Elsevier (owner of Reaxys), but state the study is independent of that contract.</p>
+</details>
+
+<p class="meta" style="margin-top:2em">Source: Daina, A. &amp; Zoete, V. <i>Communications Chemistry</i> 7, 105 (2024). <a href="https://doi.org/10.1038/s42004-024-01179-2">https://doi.org/10.1038/s42004-024-01179-2</a>. Explanation generated by AI.</p>
+</body>
+</html>
